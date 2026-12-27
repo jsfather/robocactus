@@ -94,16 +94,9 @@ export function TeamRegistrationWizard({
   const toast = useToast()
   const [leagues, setLeagues] = useState<League[]>([])
   const [draft, setDraft] = useState<TeamWizardDraft>(() => {
-    // A league selected as a new registration must never inherit a local
-    // teamId. Resume is explicit and is hydrated from the server below.
-    const loaded = initialLeagueId || initialTeamId
-      ? emptyTeamDraft(companyId, initialLeagueId ?? '')
-      : loadTeamDraft(companyId) ?? emptyTeamDraft(companyId)
-    if (initialLeagueId && !loaded.leagueId) loaded.leagueId = initialLeagueId
-    if (initialLeagueId && loaded.leagueId !== initialLeagueId && !loaded.teamId) {
-      loaded.leagueId = initialLeagueId
-    }
-    return loaded
+    // Persisted teams resume only by explicit ID and hydrate from the server.
+    const localDraft = initialLeagueId || initialTeamId ? null : loadTeamDraft(companyId)
+    return localDraft && !localDraft.teamId ? localDraft : emptyTeamDraft(companyId, initialLeagueId)
   })
   const [docs, setDocs] = useState<DocumentRow[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -131,7 +124,6 @@ export function TeamRegistrationWizard({
       .then((saved) => {
         if (saved) setDraft({ ...saved, step: Math.min(saved.step, EDITABLE_STEPS - 1) })
         else {
-          clearTeamDraft(companyId)
           setDraft(emptyTeamDraft(companyId, initialLeagueId ?? ''))
         }
       })
@@ -163,8 +155,11 @@ export function TeamRegistrationWizard({
   useEffect(() => { if (!teamFile || !teamFile.type.startsWith('image/')) { setTeamFilePreview(''); return }; const url = URL.createObjectURL(teamFile); setTeamFilePreview(url); return () => URL.revokeObjectURL(url) }, [teamFile])
 
   useEffect(() => {
-    saveTeamDraft(draft)
-  }, [draft])
+    if (!initialTeamId) {
+      if (draft.teamId) clearTeamDraft(companyId)
+      else saveTeamDraft(draft)
+    }
+  }, [companyId, draft, initialTeamId])
 
   useEffect(() => {
     if (!draftHydrated || !draft.teamId) return
@@ -519,7 +514,7 @@ export function TeamRegistrationWizard({
     setError(null)
     try {
       if (draft.teamId) await cancelIncompleteTeamRegistration(draft.teamId)
-      clearTeamDraft(companyId)
+      if (!initialTeamId) clearTeamDraft(companyId)
       onCancel()
       toast.success('ثبت‌نام ناقص حذف شد.')
     } catch (err) {

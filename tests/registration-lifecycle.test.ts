@@ -101,10 +101,12 @@ test('backend draft model persists resume progress and activity', () => {
   assert.match(wizard, /persistRegistrationDraft/)
 })
 
-test('duplicate league registration is guarded on the backend', () => {
-  assert.match(migration, /guard_duplicate_league_registration/)
-  assert.match(migration, /duplicate_league_registration/)
-  assert.match(migration, /t\.captain_id = new\.captain_id/)
+test('multiple teams per league are allowed while team and account names retain their uniqueness rules', () => {
+  const multiTeamMigration = readFileSync(new URL('../db/migrations/10011_allow_multiple_teams_per_league.sql', import.meta.url), 'utf8')
+  const identityMigration = readFileSync(new URL('../db/migrations/0036_cup_identity_auth_payments.sql', import.meta.url), 'utf8')
+  assert.match(multiTeamMigration, /drop trigger if exists guard_duplicate_league_registration on public\.teams/)
+  assert.match(cycleArchiveMigration, /create trigger teams_unique_name_per_league_guard/)
+  assert.match(identityMigration, /create unique index if not exists profiles_username_uidx/)
 })
 
 test('invoice has a required registration relation and synchronizes payment completion', () => {

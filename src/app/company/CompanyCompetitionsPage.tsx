@@ -64,21 +64,6 @@ export function CompanyCompetitionsPage() {
     void reload()
   }, [user, authLoading, reload])
 
-  useEffect(() => {
-    if (!activeCompanyId) {
-      setTeams([])
-      return
-    }
-    void fetchCompanyTeams(activeCompanyId)
-      .then(withConfirmedClearance)
-      .then(setTeams)
-      .catch((err: Error) => setError(err.message))
-  }, [activeCompanyId])
-
-  const teamForLeague = (league: League) => teams.find(
-    (team) => team.league_id === league.id && (team.season_year ?? league.current_season_year) === league.current_season_year,
-  )
-
   if (authLoading || loading) {
     return <div className="px-4 py-12 text-center text-rc-muted">{t('app.loading')}</div>
   }
@@ -100,7 +85,7 @@ export function CompanyCompetitionsPage() {
       description={t('competitions.subtitle')}
       index="CMP"
       actions={
-        companies.length > 1 ? (
+        companies.length > 1 && !registerLeagueId ? (
           <select
             className="border border-rc-line bg-rc-navy px-3 py-2 text-sm"
             value={activeCompanyId ?? ''}
@@ -144,52 +129,56 @@ export function CompanyCompetitionsPage() {
             ) : (
               <ul className="divide-y divide-rc-line/70">
                 {leagues.map((league) => {
-                  const team = teamForLeague(league)
+                  const leagueTeams = teams.filter((team) =>
+                    team.league_id === league.id && !team.archived_at &&
+                    (team.season_year ?? league.current_season_year) === league.current_season_year &&
+                    (team.season_month ?? league.current_season_month) === league.current_season_month,
+                  )
                   const period = computeLeaguePeriod(league)
+                  const registrationOpen = period === 'open' && (league.registration_cycle_status ?? 'open') === 'open'
                   return (
-                    <li
-                      key={league.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
-                      <div>
-                        <p className="font-medium">{league.name}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <li key={league.id} className="space-y-3 py-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-medium">{league.name}</h3>
                           <span
                             className={`rounded border px-2 py-0.5 font-mono text-[10px] ${periodBadgeClass(period)}`}
                           >
                             {t(`leaguePage.period.${period}`)}
                           </span>
-                          {team ? (
-                            <StatusBadge
-                              status={team.lifecycle_status === 'awaiting_payment' ? 'under_review' : team.status}
-                              label={team.lifecycle_status === 'awaiting_payment' ? 'در انتظار پرداخت' : t(`team.statuses.${team.status}`, {
-                                defaultValue: team.status,
-                              })}
-                            />
-                          ) : (
-                            <span className="text-xs text-rc-muted">
-                              {t('competitions.noTeamYet')}
-                            </span>
-                          )}
                         </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {team ? (
-                          team.lifecycle_status === 'awaiting_payment' || ['invoice', 'payment'].includes(team.registration_stage ?? '') ? (
-                            <Link to={`/payments/teams/${team.id}`} className="rounded-xl bg-rc-accent px-4 py-2 text-sm font-bold text-white">پرداخت و ویرایش</Link>
-                          ) : ['technical', 'technical_review', 'rules'].includes(team.registration_stage ?? '') ? (
-                            <Link to={`/team/${team.id}/attendance`} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white">ادامه ثبت‌نام</Link>
-                          ) : !['completed', 'cancelled'].includes(team.lifecycle_status ?? '') || team.status === 'draft' ? (
-                            <Button type="button" onClick={() => { setResumeTeamId(team.id); setRegisterLeagueId(league.id) }}>تکمیل ثبت‌نام</Button>
-                          ) : (
-                            <Link to={`/team/${team.id}`} className="rounded-xl border border-rc-line px-4 py-2 text-sm font-bold hover:bg-rc-hover">{t('team.view')}</Link>
-                          )
-                        ) : period === 'open' && (league.registration_cycle_status ?? 'open') === 'open' ? (
+                        {registrationOpen ? (
                           <Button type="button" onClick={() => { setResumeTeamId(null); setRegisterLeagueId(league.id) }}>
                             {t('competitions.registerTeam')}
                           </Button>
                         ) : <span className="rounded-xl border border-rc-line px-3 py-2 text-xs text-rc-muted">ثبت‌نام این دوره بسته است</span>}
                       </div>
+                      {leagueTeams.length ? (
+                        <ul className="space-y-2">
+                          {leagueTeams.map((team) => (
+                            <li key={team.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rc-line px-3 py-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                <span className="break-all text-sm font-bold">{team.name}</span>
+                                <StatusBadge
+                                  status={team.lifecycle_status === 'awaiting_payment' ? 'under_review' : team.status}
+                                  label={team.lifecycle_status === 'awaiting_payment' ? 'در انتظار پرداخت' : t(`team.statuses.${team.status}`, {
+                                    defaultValue: team.status,
+                                  })}
+                                />
+                              </div>
+                              {team.lifecycle_status === 'awaiting_payment' || ['invoice', 'payment'].includes(team.registration_stage ?? '') ? (
+                                <Link to={`/payments/teams/${team.id}`} className="rounded-xl bg-rc-accent px-4 py-2 text-sm font-bold text-white">پرداخت و ویرایش</Link>
+                              ) : ['technical', 'technical_review', 'rules'].includes(team.registration_stage ?? '') ? (
+                                <Link to={`/team/${team.id}/attendance`} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white">ادامه ثبت‌نام</Link>
+                              ) : !['completed', 'cancelled'].includes(team.lifecycle_status ?? '') || team.status === 'draft' ? (
+                                <Button type="button" onClick={() => { setResumeTeamId(team.id); setRegisterLeagueId(league.id) }}>تکمیل ثبت‌نام</Button>
+                              ) : (
+                                <Link to={`/team/${team.id}`} className="rounded-xl border border-rc-line px-4 py-2 text-sm font-bold hover:bg-rc-hover">{t('team.view')}</Link>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p className="text-xs text-rc-muted">{t('competitions.noTeamYet')}</p>}
                     </li>
                   )
                 })}

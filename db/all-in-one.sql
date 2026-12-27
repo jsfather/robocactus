@@ -12963,6 +12963,9 @@ drop trigger if exists guard_signup_identity_completion on public.profiles;
 create trigger guard_signup_identity_completion before update of signup_completed_at on public.profiles
 for each row execute function public.guard_signup_identity_completion();
 
+-- ===== 10011_allow_multiple_teams_per_league.sql =====
+drop trigger if exists guard_duplicate_league_registration on public.teams;
+drop function if exists public.guard_duplicate_league_registration();
 -- ===== 9999_application_runtime.sql =====
 -- Runtime privileges and database-backed realtime event capture.
 

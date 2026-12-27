@@ -159,7 +159,7 @@ export function CompanyPanelPage({
       index="ORG"
       actions={
         <div className="flex flex-wrap gap-2">
-          {companies.length > 1 ? (
+          {companies.length > 1 && !showWizard ? (
             <select
               className="border border-rc-line bg-rc-navy px-3 py-2 text-sm"
               value={activeCompanyId ?? ''}
@@ -177,7 +177,7 @@ export function CompanyPanelPage({
               {editingProfile ? t('company.hideEdit') : t('company.editTitle')}
             </Button>
           ) : (
-            <Button type="button" onClick={() => { setResumeTeamId(null); setShowWizard(true) }} disabled={!activeCompany}>
+            <Button type="button" onClick={() => { setResumeTeamId(null); setSelectedLeagueId(null); setShowWizard(true) }} disabled={!activeCompany}>
               {t('team.addTeam')}
             </Button>
           )}
@@ -318,8 +318,8 @@ export function CompanyPanelPage({
             />
           ) : null}
 
-          <PanelCard title="تیم‌های ما" description="برای هر مسابقه یک پرونده تیم بسازید و همه مراحل ثبت‌نام، بررسی و پرداخت را از همین‌جا ادامه دهید.">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4"><p className="text-sm text-slate-500">{teams.length ? `${teams.length.toLocaleString('fa-IR')} تیم در این مجموعه` : 'هنوز تیمی برای این مجموعه ثبت نشده است.'}</p><Button type="button" onClick={() => { setResumeTeamId(null); setSelectedLeagueId(null); setShowWizard(false); setShowLeaguePicker(true) }}>{teams.length ? 'شرکت در لیگ جدید' : 'انتخاب مسابقه'}</Button></div>
+          <PanelCard title="تیم‌های ما" description="ثبت‌نام، بررسی و پرداخت هر تیم را از پرونده همان تیم ادامه دهید.">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4"><p className="text-sm text-slate-500">{teams.length ? `${teams.length.toLocaleString('fa-IR')} تیم در این مجموعه` : 'هنوز تیمی برای این مجموعه ثبت نشده است.'}</p><Button type="button" onClick={() => { setResumeTeamId(null); setSelectedLeagueId(null); setShowWizard(false); setShowLeaguePicker(true) }}>{t('team.addTeam')}</Button></div>
             {(showLeaguePicker || teams.length === 0) && !showWizard ? <div className="mb-6 grid gap-3 md:grid-cols-2">{leagues.filter((league) => (league.registration_cycle_status ?? 'open') === 'open').map((league) => <article key={league.id} className="flex items-center justify-between gap-4 rounded-2xl border border-sky-100 bg-sky-50/40 p-4"><div><h3 className="font-black text-slate-900">{league.name}</h3><p className="mt-1 text-xs text-slate-500">ثبت‌نام این دوره فعال است</p></div><Button type="button" onClick={() => { setSelectedLeagueId(league.id); setShowLeaguePicker(false); setShowWizard(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>شرکت در مسابقه</Button></article>)}</div> : null}
             {teams.length === 0 ? (
               <p className="text-sm text-rc-muted">{t('team.empty')}</p>
